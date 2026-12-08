@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>c3</title>
+<style>html,body{margin:0;height:100%;background:#0b1017;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas><script src="common.js"></script>
+<script>
+const TL=window.TL.s3,D=window.DATA,tm=TL.times,tB=tm[2][0]-.1,tC=tm[3][0]-.1,tD=tm[4][0]-.1;
+const stage=(t,a,b)=>eo(seg(t,a,a+.45))*(1-eo(seg(t,b-.4,b)));
+function arrow(x1,y1,x2,y2,col,a,w=2.5){ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();const an=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-11*Math.cos(an-.45),y2-11*Math.sin(an-.45));ctx.lineTo(x2-11*Math.cos(an+.45),y2-11*Math.sin(an+.45));ctx.fill();ctx.restore()}
+function tracker(t){const L=['1  Thermal twin','2  Silence index','3  Deadline routing'],act=t<tB?0:t<tD?(t<tC?1:1):2;
+ const cur=t<tB?0:t<tD?1:2;let x=60;L.forEach((s,i)=>{const on=i===cur;const w=chip(s,x,26,{s:17,fill:on?'#1d3552':'#121a24',stroke:on?C.acc:C.line,c:on?C.ink:C.mute});x+=w+16})}
+function chart(t){const a=stage(t,.2,tB);if(a<=0)return;ctx.save();ctx.globalAlpha=a;
+ const X0=640,Y0=140,CW=500,CH=300,hmax=6,tmin=8,tmax=21;const px=h=>X0+h/hmax*CW,py=v=>Y0+(tmax-v)/(tmax-tmin)*CH;
+ RR(X0-50,Y0-50,CW+80,CH+110,14,'#10171f',C.line);
+ T('Predicted indoor temperature, top-ranked building',X0-30,Y0-18,{s:17,w:600});
+ for(const v of [10,15,20]){ctx.strokeStyle='#1a2530';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X0,py(v));ctx.lineTo(X0+CW,py(v));ctx.stroke();T(v+'°C',X0-8,py(v)+5,{s:13,c:C.mute,al:'right'})}
+ for(let h=0;h<=6;h+=1)T(h+' h',px(h),Y0+CH+22,{s:13,c:C.mute,al:'center'});T('hours since the outage began',X0+CW/2,Y0+CH+46,{s:13,c:C.mute,al:'center'});
+ const thr=D.top.thr;ctx.setLineDash([6,5]);ctx.strokeStyle=C.BREACHED;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X0,py(thr));ctx.lineTo(X0+CW,py(thr));ctx.stroke();ctx.setLineDash([]);
+ T('safe threshold '+thr+'°C',X0+CW-4,py(thr)-8,{s:14,w:600,c:C.BREACHED,al:'right',a:eo(seg(t,2.6,3.2))});
+ const curve=(arr,col,p,dash)=>{ctx.save();ctx.strokeStyle=col;ctx.lineWidth=3;if(dash)ctx.setLineDash([9,6]);ctx.beginPath();const n=Math.floor(p*12);for(let i=0;i<=n&&i<=12;i++){const h=i*.5;i?ctx.lineTo(px(h),py(arr[i])):ctx.moveTo(px(h),py(arr[i]))}ctx.stroke();ctx.restore()};
+ curve(D.top.med,C.acc,eio(seg(t,2.4,tm[0][1]+.2)));
+ const pm=eio(seg(t,tm[1][0]+.3,tm[1][1]));curve(D.top.pes,C.CRITICAL,pm,true);
+ const mk=(h,col,lab,al,y)=>{ctx.save();ctx.globalAlpha*=al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(px(h),py(thr),6,0,7);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px(h),py(thr)+6);ctx.lineTo(px(h),y-14);ctx.stroke();T(lab,px(h),y,{s:15,w:600,c:col,al:'center'});ctx.restore()};
+ mk(D.top.tMed,C.acc,'median '+D.top.tMed.toFixed(1)+' h',eo(seg(t,tm[0][1]-.2,tm[0][1]+.4)),py(thr)+44);
+ mk(D.top.tPes,C.CRITICAL,'pessimistic '+D.top.tPes.toFixed(1)+' h',eo(seg(t,tm[1][1]-.6,tm[1][1])),py(thr)+82);
+ T('Dispatch plans against the dashed line',X0-30,Y0+CH+84,{s:16,w:600,c:C.CRITICAL,a:eo(seg(t,tm[1][0]+1.4,tm[1][0]+2.0))});
+ ctx.restore();
+ // inputs
+ const ins=[['Weather forecast','temperature and wind, hourly'],['Building type','insulation and size'],['Outage start','when the heat stopped'],['Residents','ages, mobility, devices']];
+ ins.forEach(([a1,b1],i)=>{const ta=.5+i*.32,aa=eo(seg(t,ta,ta+.4))*a;const y=130+i*78;ctx.save();ctx.globalAlpha=aa;RR(50+(1-eo(seg(t,ta,ta+.4)))*-30,y,250,62,10,C.panel,C.line);T(a1,68+(1-eo(seg(t,ta,ta+.4)))*-30,y+27,{s:18,w:600});T(b1,68+(1-eo(seg(t,ta,ta+.4)))*-30,y+49,{s:14,c:C.mute});ctx.restore();
+   arrow(305,y+31,360,235+(i-1.5)*12,C.mute,aa*.9,2)});
+ const ta=eo(seg(t,1.8,2.4))*a;ctx.save();ctx.globalAlpha=ta;RR(365,170,190,130,14,'#1d3552',C.acc);T('Thermal twin',460,226,{s:21,w:700,al:'center'});T('one per building',460,252,{s:15,c:C.mute,al:'center'});T('heat loss · mass · wind',460,274,{s:13,c:C.mute,al:'center'});ctx.restore();
+ arrow(558,235,590,235,C.acc,eo(seg(t,2.2,2.8))*a)}
+function silence(t){const a=stage(t,tB,tC);if(a<=0)return;ctx.save();ctx.globalAlpha=a;
+ T('Silence index',W/2,120,{s:34,w:700,al:'center'});T('the chance a household cannot ask for help',W/2,152,{s:19,c:C.mute,al:'center'});
+ RR(180,190,840,300,16,'#10171f',C.line);phone(232,240,2.2,1,true);T('Resident, 82, lives alone, mobility limited',330,262,{s:20,w:600});T('no working phone',330,288,{s:16,c:C.mute});
+ const fac=[['base risk',.20],['no working phone',.55],['lives alone',.10],['mobility limited',.10]];let acc=0;const bx=330,bw=620,by=330;
+ RR(bx,by,bw,26,13,'#1a2430',C.line);
+ fac.forEach(([n,v],i)=>{const ta=tB+.5+i*.9,p=eo(seg(t,ta,ta+.6));const w=bw*v*p;ctx.fillStyle=[C.mute,C.BREACHED,C.CRITICAL,C.URGENT][i];ctx.beginPath();ctx.roundRect(bx+bw*acc,by,Math.max(w,0),26,i===0?[13,0,0,13]:0);ctx.fill();
+   const cx=bx+bw*(acc+v/2);T('+'+v.toFixed(2),cx,by+19,{s:14,w:700,c:'#0b1017',al:'center',a:p>.9?1:0});T(n,cx,by+56+(i%2)*22,{s:14,c:C.mute,al:'center',a:p});acc+=v});
+ T('0.95',bx+bw+4,by+20,{s:26,w:700,c:C.BREACHED,a:eo(seg(t,tB+3.6,tB+4.2))});ctx.restore()}
+function rank(t){const a=stage(t,tC,tD);if(a<=0)return;ctx.save();ctx.globalAlpha=a;
+ T('Silent and vulnerable ranks first',W/2,130,{s:34,w:700,al:'center'});T('same vulnerability, same safe window (illustrative)',W/2,162,{s:18,c:C.mute,al:'center'});
+ const rows=[['Resident, 82, alone, no working phone','silence 0.95',1.45,C.BREACHED,'rank 1'],['Resident, 82, alone, can phone for help','silence 0.30',.8,C.watch||C.WATCH,'rank 2']];
+ rows.forEach(([n,s,v,col,rk],i)=>{const y=215+i*120,ta=tC+.4+i*.7,p=eo(seg(t,ta,ta+.7));ctx.save();ctx.globalAlpha*=eo(seg(t,ta,ta+.4));RR(130,y,940,96,14,'#10171f',C.line);T(n,156,y+36,{s:20,w:600});T(s,156,y+64,{s:16,c:C.mute});
+   RR(640,y+30,320*v/1.45*p,36,8,col);T(rk,1046,y+57,{s:24,w:700,c:col,al:'right',a:p>.9?1:0});ctx.restore()});
+ T('priority  =  vulnerability  ×  (0.5 + silence)  ÷  remaining safe window',W/2,470,{s:21,w:600,c:C.acc,al:'center',a:eo(seg(t,tC+1.8,tC+2.4))});ctx.restore()}
+function route(t){const a=stage(t,tD,TL.dur+1);if(a<=0)return;ctx.save();ctx.globalAlpha=a;
+ T('Crews are routed against each deadline',W/2,130,{s:34,w:700,al:'center'});T('illustrative timeline for two buildings',W/2,162,{s:18,c:C.mute,al:'center'});
+ const X0=250,SW=760,px=h=>X0+h/3*SW;
+ const row=(y,name,dl,arr,ok,ta)=>{const p=eo(seg(t,ta,ta+.5));ctx.save();ctx.globalAlpha*=p;RR(100,y,1000,120,14,'#10171f',C.line);T(name,124,y+36,{s:19,w:600});
+  ctx.strokeStyle=C.line;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0,y+78);ctx.lineTo(X0+SW,y+78);ctx.stroke();for(let h=0;h<=3;h++)T(h+' h',px(h),y+108,{s:12,c:C.mute,al:'center'});
+  ctx.fillStyle=C.BREACHED;ctx.fillRect(px(dl)-2,y+58,4,40);T('deadline',px(dl),y+50,{s:13,w:600,c:C.BREACHED,al:'center'});
+  if(arr!=null){const q=eo(seg(t,ta+.5,ta+1.5)),ax=px(arr*q);ctx.fillStyle=ok?C.safe:C.CRITICAL;ctx.beginPath();ctx.arc(ax,y+78,10,0,7);ctx.fill();if(q>.98)T(ok?'crew arrives in time':'',ax,y+128-60-36,{s:14,w:700,c:C.safe,al:'center'})}ctx.restore()};
+ row(200,'Reachable building',1.5,.9,true,tD+.3);
+ const ta=tD+1.9,p=eo(seg(t,ta,ta+.5));ctx.save();ctx.globalAlpha*=p;RR(100,350,1000,170,14,'#10171f',C.line);T('No crew can arrive in time',124,386,{s:19,w:600,c:C.CRITICAL});T('so it is escalated, never dropped:',124,412,{s:16,c:C.mute});
+ [['Remote contact',0],['Neighbour mesh',1],['Warming-centre transport',2]].forEach(([s,i])=>{const q=eo(seg(t,ta+.6+i*.5,ta+1.1+i*.5));ctx.save();ctx.globalAlpha*=q;chip(s,124+[0,200,420][i],440,{s:18,stroke:C.CRITICAL+'99'});ctx.restore()});ctx.restore();ctx.restore()}
+function draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);tracker(t);chart(t);silence(t);rank(t);route(t);
+ const fo=seg(t,TL.dur-.35,TL.dur),fi=1-seg(t,0,.3);ctx.globalAlpha=Math.max(fo,fi);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)}
+loop(draw);
+</script>

@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>c2</title>
+<style>html,body{margin:0;height:100%;background:#0b1017;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas><script src="common.js"></script>
+<script>
+const TL=window.TL.s2,D=window.DATA,P=D.pts,BD=D.bounds;
+const PW=548,PH=400,PY=128,LX=34,RX=618;
+const pinned=P.map((p,i)=>({...p,i})).filter(p=>p.tier==='BREACHED'&&p.comms);const calls=[];for(let k=0;k<9;k++)calls.push(pinned[Math.floor(k*pinned.length/9)]);
+const sweepOrd=P.map((p,i)=>i).sort((a,b)=>P[a].lon-P[b].lon);const rank=new Array(P.length);sweepOrd.forEach((i,k)=>rank[i]=k);
+function panel(x,title,sub,a){RR(x,PY,PW,PH,14,'#10171f',C.line,a);T(title,x,PY-44,{s:27,w:700,a});T(sub,x,PY-18,{s:16,c:C.mute,a});
+ ctx.save();ctx.globalAlpha*=a*.5;ctx.strokeStyle='#1a2530';for(let g=1;g<8;g++){ctx.beginPath();ctx.moveTo(x+g*PW/8,PY);ctx.lineTo(x+g*PW/8,PY+PH);ctx.stroke()}for(let g=1;g<6;g++){ctx.beginPath();ctx.moveTo(x,PY+g*PH/6);ctx.lineTo(x+PW,PY+g*PH/6);ctx.stroke()}ctx.restore()}
+function draw(t){
+ ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+ const t1=TL.times[0][0],t2=TL.times[1][0],t3=TL.times[2][0];
+ // left
+ const aL=eo(seg(t,.2,.8));panel(LX,'Where did someone call?','Incident-based: crews go where the phone rang',aL);
+ ctx.save();ctx.beginPath();ctx.roundRect(LX,PY,PW,PH,14);ctx.clip();
+ P.forEach(p=>{const[x,y]=proj(p.lat,p.lon,BD,LX+14,PY+14,PW-28,PH-28);ctx.fillStyle='#364352';ctx.globalAlpha=aL*.8;ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill()});
+ calls.forEach((p,k)=>{const ta=t1+.3+k*.27,a=eo(seg(t,ta,ta+.35));if(a<=0)return;const[x,y]=proj(p.lat,p.lon,BD,LX+14,PY+14,PW-28,PH-28);
+  ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y-9*a,7,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(x-5,y-6);ctx.lineTo(x,y+2);ctx.lineTo(x+5,y-6);ctx.fill();ctx.fillStyle='#0b1017';ctx.beginPath();ctx.arc(x,y-9*a,2.6,0,7);ctx.fill();
+  const rr=(t*1.2+k*.3)%1;ctx.strokeStyle='#ffffff';ctx.globalAlpha=a*(1-rr)*.6;ctx.beginPath();ctx.arc(x,y,6+rr*16,0,7);ctx.stroke()});
+ ctx.restore();ctx.globalAlpha=1;
+ T(`${calls.length} calls received`,LX+16,PY+PH-16,{s:18,w:600,c:'#fff',a:eo(seg(t,t1+1.4,t1+2))});
+ // right
+ const aR=eo(seg(t,t2,t2+.6));panel(RX,'Where will someone need help next?','Predicted vulnerability: every building, ranked',aR);
+ ctx.save();ctx.beginPath();ctx.roundRect(RX,PY,PW,PH,14);ctx.clip();
+ P.forEach((p,i)=>{const[x,y]=proj(p.lat,p.lon,BD,RX+14,PY+14,PW-28,PH-28),ta=t2+.5+rank[i]/P.length*2.6,a=eo(seg(t,ta,ta+.4));if(a<=0)return;
+  const r=p.tier==='STABLE'?2.2:2.8+Math.min(p.pri,5)*1.1;ctx.globalAlpha=a*(p.tier==='STABLE'?.5:.9);ctx.fillStyle=C[p.tier];ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()});
+ ctx.restore();ctx.globalAlpha=1;
+ const lg=eo(seg(t,t2+3,t2+3.8));[['breached','BREACHED'],['critical','CRITICAL'],['urgent','URGENT'],['watch','WATCH']].forEach(([n,k],i)=>{ctx.globalAlpha=lg;ctx.fillStyle=C[k];ctx.beginPath();ctx.arc(RX+20+i*100,PY+PH-22,6,0,7);ctx.fill();T(n,RX+32+i*100,PY+PH-17,{s:14,c:C.mute,a:lg})});ctx.globalAlpha=1;
+ // VS
+ const v=eo(seg(t,t2,t2+.5));ctx.globalAlpha=v;ctx.fillStyle=C.panel;ctx.beginPath();ctx.arc(W/2,PY+PH/2,24,0,7);ctx.fill();T('VS',W/2,PY+PH/2+6,{s:16,w:700,c:C.mute,al:'center'});ctx.globalAlpha=1;
+ // s3 banner
+ const b3=eo(seg(t,t3+.3,t3+1));if(b3>0){const y=PY+PH+34;T('Incident-based',W/2-230,y+14,{s:24,w:600,c:C.mute,al:'center',a:b3});
+   ctx.save();ctx.globalAlpha=b3;ctx.strokeStyle=C.acc;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W/2-120,y+6);ctx.lineTo(W/2-50+eo(seg(t,t3+.6,t3+1.4))*0,y+6);ctx.stroke();ctx.fillStyle=C.acc;ctx.beginPath();ctx.moveTo(W/2-46,y+6);ctx.lineTo(W/2-60,y-2);ctx.lineTo(W/2-60,y+14);ctx.fill();ctx.restore();
+   T('Predicted vulnerability',W/2+170,y+14,{s:26,w:700,c:C.ink,al:'center',a:b3})}
+ T('Planning aid for welfare checks and warming-centre help. Not medical advice.',W/2,H-18,{s:14,c:C.mute,al:'center',a:eo(seg(t,t3+1.2,t3+2))});
+ const fo=seg(t,TL.dur-.35,TL.dur),fi=1-seg(t,0,.3);ctx.globalAlpha=Math.max(fo,fi);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+}
+loop(draw);
+</script>

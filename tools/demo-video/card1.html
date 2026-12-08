@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>c1</title>
+<style>html,body{margin:0;height:100%;background:#0b1017;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas><script src="common.js"></script>
+<script>
+const TL=(window.TL&&window.TL.s1)||{times:[[1,3],[4,6],[7,10],[10.5,17]],dur:18.2};
+const r=rnd(11),B=[];let x=-10;
+while(x<W+20){const w=44+r()*48,h=110+r()*250;B.push({x,w,h,win:[]});x+=w+4+r()*8}
+B.forEach((b,i)=>{const cols=Math.floor((b.w-10)/14),rows=Math.floor((b.h-14)/20);
+ for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){const lit=r()<.62;b.win.push({x:b.x+7+cx*14,y:540-b.h+10+cy*20,lit,off:1.0+((b.x+cx*14)/W)*2.4+r()*.9})}});
+const A=B.findIndex(b=>b.x>230&&b.h>230),M=B.findIndex(b=>b.x>760&&b.h<190);
+const S=[];const rs=rnd(5);for(let i=0;i<170;i++)S.push({x:rs()*W,y:rs()*H,v:30+rs()*70,d:rs()*6,z:.8+rs()*1.6});
+function draw(t){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#05080d');g.addColorStop(1,'#111b28');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const A0=seg(t,0,.8);ctx.globalAlpha=A0;
+ // buildings
+ B.forEach((b,i)=>{ctx.fillStyle=i===A||i===M?'#18222f':'#121b27';ctx.fillRect(b.x,540-b.h,b.w,b.h);
+  b.win.forEach(w=>{let on=w.lit&&t<w.off;if(w.lit&&Math.abs(t-w.off)<.18)on=Math.sin(t*90)>0;ctx.fillStyle=on?'#ffcf70':'#0d141d';ctx.globalAlpha=A0*(on?.9:.9);ctx.fillRect(w.x,w.y,9,12)});ctx.globalAlpha=A0});
+ ctx.fillStyle='#0a1018';ctx.fillRect(0,540,W,H-540);ctx.fillStyle='#1b2736';ctx.fillRect(0,540,W,2);
+ // snow
+ const sn=seg(t,.5,3);ctx.fillStyle='#dbe7f5';S.forEach(p=>{const y=(p.y+t*p.v)%H,xx=(p.x+Math.sin(t*.8+p.d)*20+t*(18+sn*40))%W;ctx.globalAlpha=.55*sn*A0;ctx.beginPath();ctx.arc(xx,y,p.z,0,7);ctx.fill()});ctx.globalAlpha=1;
+ // outage banner
+ const o=seg(t,1,1.6)*(1-seg(t,3.6,4.2));T('POWER OUTAGE',W/2,70,{s:15,w:700,c:C.BREACHED,al:'center',a:o});
+ // s2 callouts
+ const t2=TL.times[1][0],t3=TL.times[2][0];
+ const a2=seg(t,t2,t2+.6)*(1-seg(t,t3+2.6,t3+3.2));
+ if(a2>0){const bA=B[A],bM=B[M];
+   const th=(bx,by,fillfrac,col,lab,sub,al)=>{ctx.save();ctx.globalAlpha=a2;
+     RR(bx,by,230,92,10,'rgba(10,16,24,.9)',C.line);RR(bx+16,by+14,14,64,7,'#223041');
+     RR(bx+16,by+14+64*(1-fillfrac),14,64*fillfrac,7,col);T(lab,bx+44,by+38,{s:17,w:700});T(sub,bx+44,by+62,{s:15,c:C.mute});ctx.restore()};
+   const f1=1-.16*seg(t,t2+.6,t2+3.6),f2=1-.8*eo(seg(t,t3,t3+2.8));
+   th(bA.x+bA.w/2-115,540-bA.h-120,f1,C.safe,'Old masonry','holds heat ~20 h');
+   th(bM.x+bM.w/2-115,540-bM.h-120,Math.max(f2,.1),C.BREACHED,'Mobile home','unsafe in ~3 h')}
+ // s4: who cannot call
+ const t4=TL.times[3][0],a4=seg(t,t4,t4+.7)*(1-seg(t,TL.times[3][1]+.05,TL.times[3][1]+.5));
+ if(a4>0){ctx.save();ctx.fillStyle='rgba(5,8,13,.6)';ctx.globalAlpha=a4;ctx.fillRect(0,0,W,H);ctx.restore();
+  phone(W/2-17,170,1.5,a4,eo(seg(t,t4+2.2,t4+2.8))>.5);
+  T('No signal',W/2,282,{s:16,c:C.mute,al:'center',a:a4*seg(t,t4+2.4,t4+3)});
+  const cs=[['Lives alone',t4+.9],['Elderly',t4+1.7],['Medical equipment',t4+2.6]];let cx0=W/2-300;
+  const ws=[130,100,200];cs.forEach(([s,tt],i)=>{ctx.save();ctx.globalAlpha=a4*eo(seg(t,tt,tt+.4));chip(s,cx0,330+(1-eo(seg(t,tt,tt+.4)))*14,{s:19,stroke:'#ff4d6288'});ctx.restore();cx0+=ws[i]+ (i==0?24:24)});}
+ // title
+ const tt=TL.times[3][1]+.35,ta=eo(seg(t,tt,tt+1.0));
+ if(ta>0){ctx.save();ctx.globalAlpha=ta*.65;ctx.fillStyle='#05080d';ctx.fillRect(0,0,W,H);ctx.restore();
+  T('Hearthline',W/2,H/2-6,{s:82,w:700,al:'center',a:ta});T('Who needs warmth next?',W/2,H/2+48,{s:30,w:500,c:C.acc,al:'center',a:eo(seg(t,tt+.6,tt+1.5))})}
+ // fade out
+ const fo=seg(t,TL.dur-.35,TL.dur);if(fo>0){ctx.fillStyle='#000';ctx.globalAlpha=fo;ctx.fillRect(0,0,W,H)}
+}
+loop(draw);
+</script>

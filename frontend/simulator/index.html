@@ -1,0 +1,366 @@
+<title>Hearthline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one control bar on top; left rail = tiers + ranked "who is next" list; right = tabbed workspace (map, benchmark, comms).
+   Palette reads as winter instrument panel: ink-blue neutrals, warm colours reserved for risk. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --raised:#f5f7f9; --ink:#14202e; --mute:#5d6b7c; --line:#d6dde5;
+  --accent:#1c6dd0; --accent-ink:#ffffff;
+  --breached:#c8102e; --critical:#d9610a; --urgent:#a97b00; --watch:#2a78c9; --stable:#8795a5;
+  --safe:#1b8a5a; --map-bg:#e6ebf0; --grid:#d3dbe3; --route:#14202e;
+  --f-head:"Space Grotesk",system-ui,sans-serif; --f-body:Inter,system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1118; --panel:#141c26; --raised:#1a2430; --ink:#e7edf4; --mute:#8e9cae; --line:#26323f;
+  --accent:#5aa2f5; --accent-ink:#08111c;
+  --breached:#ff4d62; --critical:#ff8a3d; --urgent:#f2c230; --watch:#58a6f0; --stable:#5f7084;
+  --safe:#3ccf91; --map-bg:#0f161f; --grid:#1a2530; --route:#e7edf4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1118; --panel:#141c26; --raised:#1a2430; --ink:#e7edf4; --mute:#8e9cae; --line:#26323f;
+  --accent:#5aa2f5; --accent-ink:#08111c;
+  --breached:#ff4d62; --critical:#ff8a3d; --urgent:#f2c230; --watch:#58a6f0; --stable:#5f7084;
+  --safe:#3ccf91; --map-bg:#0f161f; --grid:#1a2530; --route:#e7edf4; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font:700 26px/1.1 var(--f-head);margin:0;letter-spacing:-.01em}
+h2{font:600 13px/1.2 var(--f-head);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.sim-tag{font:500 11px var(--f-mono);color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:3px 7px;max-width:100%}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 24px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;align-items:end}
+.ctl label{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}
+.ctl output{font:500 13px var(--f-mono);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button{font:500 13px var(--f-body);cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--raised);color:var(--ink);padding:8px 12px}
+button:hover{border-color:var(--accent)} button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.tier{border-top:3px solid var(--c);padding:6px 2px 0}
+.tier b{display:block;font:600 22px/1 var(--f-head);font-variant-numeric:tabular-nums;color:var(--c)}
+.tier span{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.list{display:flex;flex-direction:column;max-height:560px;overflow:auto;margin:0 -8px}
+.row{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;text-align:left;border:0;border-radius:6px;background:none;padding:8px;width:100%}
+.row:hover,.row[aria-pressed=true]{background:var(--raised)}
+.pill{font:600 10px var(--f-mono);letter-spacing:.04em;padding:2px 6px;border-radius:3px;background:var(--c);color:#fff;align-self:start;grid-row:span 2;margin-top:2px}
+.pill.light{color:#14202e}
+.row .t{font-weight:600}.row small{color:var(--mute);font-size:12px;grid-column:2}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);padding:8px 12px;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--map-bg);height:min(62vh,520px);min-height:340px}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;display:none;max-width:250px;box-shadow:0 4px 14px #0003}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--mute);align-items:center}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+.legend label{display:flex;gap:6px;align-items:center;margin-left:auto}
+.detail{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px}
+@media (max-width:760px){.detail{grid-template-columns:minmax(0,1fr)}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:10px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-family:var(--f-mono);font-size:12.5px}
+ul.why{margin:8px 0;padding-left:18px;color:var(--mute)}
+.action{border-left:3px solid var(--c);padding:6px 10px;background:var(--raised);border-radius:0 6px 6px 0;margin:10px 0;font-size:13px}
+#chart{width:100%;height:240px;display:block}
+.loop{background:var(--raised);border-radius:8px;padding:10px 12px;margin-top:10px}
+.loop .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.loop input{width:90px;font:500 13px var(--f-mono);padding:7px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.msg{font:12.5px/1.45 var(--f-mono);margin-top:8px;color:var(--safe)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:500;font-size:12px}
+.win{color:var(--safe);font-weight:600}
+.bars{display:grid;gap:14px;margin:6px 0 16px}
+.bar{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;align-items:center}
+@media (max-width:620px){.bar{grid-template-columns:1fr}}
+.bar .lab{font-size:13px}.bar .lab small{display:block;color:var(--mute);font-size:11.5px}
+.track{display:grid;gap:4px}.track div{display:flex;align-items:center;gap:8px;font:500 12px var(--f-mono)}
+.track span.b{height:14px;border-radius:2px;min-width:2px}
+.hl .b{background:var(--accent)}.rx .b{background:var(--stable)}
+.note{color:var(--mute);font-size:12.5px;max-width:78ch}
+.comms{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.mock{border:1px solid var(--line);border-radius:8px;background:var(--raised);padding:12px;font-size:13px;min-width:0}
+.mock h3{font:600 12px var(--f-head);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 8px}
+.slackbit{border-left:4px solid var(--c);padding:4px 0 4px 10px;margin:8px 0}
+.slackbit small{display:block;color:var(--mute)}
+.lbl{display:inline-block;font:500 11px var(--f-mono);border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin-right:4px}
+pre{font:12px/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--ink)}
+.dim{color:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.tier b{transition:color .2s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Hearthline</h1>
+      <p>Emergency response asks where someone has called. Hearthline asks where someone will need help next, and whether they can even call.</p>
+    </div>
+    <span class="sim-tag">SIMULATION · 400 synthetic buildings · hidden true physics</span>
+  </header>
+
+  <section class="controls" aria-label="Scenario controls">
+    <div class="ctl"><label for="hours">Hours since the grid failed <output id="hoursOut">4 h</output></label>
+      <input id="hours" type="range" min="1" max="30" step="1" value="4"></div>
+    <div class="ctl"><label for="crews">Welfare-check crews <output id="crewsOut">10</output></label>
+      <input id="crews" type="range" min="3" max="24" step="1" value="10"></div>
+    <div class="ctl"><button id="play" class="primary" type="button">Play the storm</button></div>
+  </section>
+
+  <div class="main">
+    <aside class="card" aria-label="Predicted next to need help">
+      <h2>Predicted next to need help</h2>
+      <div class="tiers" id="tiers"></div>
+      <div class="list" id="list"></div>
+    </aside>
+
+    <section class="card" aria-label="Workspace">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="t-map" aria-selected="true" data-tab="map">Heat-risk map</button>
+        <button role="tab" id="t-h2h" aria-selected="false" data-tab="h2h">Versus reactive dispatch</button>
+        <button role="tab" id="t-comms" aria-selected="false" data-tab="comms">Slack, GitHub, MCP</button>
+      </div>
+
+      <div id="p-map">
+        <div class="mapbox"><canvas id="cv"></canvas><div id="tip"></div></div>
+        <div class="legend">
+          <span style="--c:var(--breached)"><i></i>breached</span><span style="--c:var(--critical)"><i></i>critical</span>
+          <span style="--c:var(--urgent)"><i></i>urgent</span><span style="--c:var(--watch)"><i></i>watch</span>
+          <span class="dim">▲ crew depot &nbsp; ■ warming centre</span>
+          <label><input id="routes" type="checkbox" checked> Show on-time crew routes</label>
+        </div>
+        <div class="detail" id="detail"></div>
+      </div>
+
+      <div id="p-h2h" hidden></div>
+      <div id="p-comms" hidden></div>
+    </section>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Port of the Hearthline engine (thermal.py, risk.py, dispatch.py, sim.py) ---------- */
+const ARCH={mobile_home:{u:3.0,c:40000},leaky_flat:{u:2.4,c:100000},timber_house:{u:1.8,c:90000},old_masonry:{u:1.6,c:250000},modern_insulated:{u:.7,c:200000}};
+const WIND_K=.04,GAIN=90,SETPOINT=20,BACKUP=1500,DT=.25,VISIT_H=20/60,MIN_WINDOW=.5;
+const CLAT=44.9778,CLON=-93.265;
+const TIERS=['BREACHED','CRITICAL','URGENT','WATCH','STABLE'];
+const TIER_VAR={BREACHED:'--breached',CRITICAL:'--critical',URGENT:'--urgent',WATCH:'--watch',STABLE:'--stable'};
+const DEPOTS=[[44.95,-93.30],[45.01,-93.22],[44.97,-93.19]];
+const CENTERS=[{id:'WC-North',lat:45.03,lon:-93.27},{id:'WC-South',lat:44.92,lon:-93.25}];
+
+function rngSeed(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function pick(r,items,w){let s=w.reduce((a,b)=>a+b),x=r()*s;for(let i=0;i<items.length;i++){x-=w[i];if(x<=0)return items[i]}return items[items.length-1]}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+
+/* forecast: cold snap bottoming near hour 28 after the grid fails (forecast starts 2 h earlier) */
+const FC={temps:[],winds:[]};
+for(let h=0;h<130;h++){const dip=10*Math.exp(-((h-30)**2)/(2*14**2)),di=2*Math.sin(2*Math.PI*(h-9)/24);
+  FC.temps.push(-3-dip+di);FC.winds.push(Math.max(1,3+4*Math.exp(-((h-12)**2)/(2*10**2))))}
+function fcAt(t){const h=t+2,s=(a)=>{if(h<=0)return a[0];const i=Math.floor(h);if(i>=a.length-1)return a[a.length-1];const f=h-i;return a[i]*(1-f)+a[i+1]*f};return[s(FC.temps),s(FC.winds)]}
+
+function mkRes(r,elderly,alone){let age=elderly?ri(r,70,94):(r()<.05?ri(r,0,2):ri(r,3,64));const old=age>=65;
+  return{age,mob:r()<(old?.30:.04),dev:r()<(old?.10:.02),alone,comms:r()<(old?.70:.90),backup:r()<(old?.04:.10)}}
+function genCity(n,seed){const r=rngSeed(seed),names=Object.keys(ARCH),bw=[.08,.30,.25,.22,.15],ew=[.12,.40,.20,.23,.05],bs=[];
+  for(let i=0;i<n;i++){let res,arch;
+    if(r()<.14){res=[mkRes(r,true,true)];arch=pick(r,names,ew)}
+    else{const size=[1,2,2,3,4][ri(r,0,4)],eh=r()<.12;res=[];for(let k=0;k<size;k++)res.push(mkRes(r,eh&&k===0,size===1));arch=pick(r,names,bw)}
+    const area=arch==='leaky_flat'?35+r()*45:arch==='mobile_home'?40+r()*50:70+r()*110;
+    bs.push({id:'B-'+String(i).padStart(4,'0'),lat:CLAT+gauss(r)*.045,lon:CLON+gauss(r)*.06,area,arch,res,off:null,truth:Math.exp(gauss(r)*.2)})}
+  for(const b of bs){const z=(b.lat>CLAT?2:0)+(b.lon>CLON?1:0);if(r()<.92)b.off=[0,1,2,3][z]}
+  return bs}
+const CITY=genCity(400,7);
+
+const bUA=b=>b.area*ARCH[b.arch].u, bC=b=>b.area*ARCH[b.arch].c, bTau=b=>bC(b)/bUA(b)/3600;
+const extraHeat=b=>b.res.some(r=>r.backup)?BACKUP:0;
+function simulate(b,scale,extra,H){const n=Math.max(1,Math.round(H/DT)),T=new Float32Array(n+1),ua0=bUA(b)*scale,gain=GAIN*b.res.length+extra,C=bC(b);let t=SETPOINT;T[0]=t;
+  for(let i=0;i<n;i++){const[o,w]=fcAt(b.off+(i+.5)*DT),ua=ua0*(1+WIND_K*w),tau=C/ua/3600,eq=o+gain/ua;t=eq+(t-eq)*Math.exp(-DT/tau);T[i+1]=t}return T}
+function crossing(T,thr){if(T[0]<=thr)return 0;for(let i=1;i<T.length;i++)if(T[i]<=thr){const a=T[i-1],f=a===T[i]?0:(a-thr)/(a-T[i]);return((i-1)+f)*DT}return null}
+function tempAt(T,h){const x=h/DT,i=Math.floor(x);if(i<=0)return T[0];if(i>=T.length-1)return T[T.length-1];return T[i]+(x-i)*(T[i+1]-T[i])}
+
+const rThr=r=>{let t=10;if(r.age>=65)t=13;if(r.age<=2)t=15;if(r.dev)t+=1;return t};
+const bThr=b=>Math.max(10,...b.res.map(rThr));
+function vulnW(b){let w=1;for(const r of b.res){if(r.age>=75)w+=.7;else if(r.age>=65)w+=.4;if(r.age<=2)w+=.9;if(r.dev)w+=.8;if(r.mob)w+=.5}return Math.min(w,6)}
+function silence(b){let p=1;for(const r of b.res){let q=.2;if(!r.comms)q+=.55;if(r.mob)q+=.1;if(r.alone)q+=.1;p*=Math.min(q,.97)}return p}
+const tierFor=(rem,br)=>br?'BREACHED':rem==null?'STABLE':rem<3?'CRITICAL':rem<8?'URGENT':rem<24?'WATCH':'STABLE';
+const ACTION={BREACHED:'Dispatch an in-person welfare check now. Bring blankets and transport to a warming centre.',CRITICAL:'Dispatch a welfare check next and pre-alert warming-centre transport.',URGENT:'Schedule a check inside the window. Send an SMS or voice check and alert a neighbour contact.',WATCH:'Automated check-in. Keep on the rolling list.',STABLE:'Monitor.'};
+const ARCH_LABEL={mobile_home:'mobile home',leaky_flat:'leaky flat',timber_house:'timber house',old_masonry:'old masonry',modern_insulated:'modern insulated'};
+
+const calib={}; /* building id -> calibrated heat-loss scale (set by responder readings) */
+function assess(b,now){
+  if(b.off==null||!b.res.length||b.off>now)return null;
+  const el=now-b.off,thr=bThr(b),cs=calib[b.id],scale=cs??1,pes=cs!=null?1.08:1.25,ex=extraHeat(b),H=el+72;
+  const med=simulate(b,scale,ex,H),pess=simulate(b,scale*pes,ex,H),tm=crossing(med,thr),tp=crossing(pess,thr);
+  const remMed=tm==null?null:tm-el,remPes=tp==null?null:tp-el,tier=tierFor(remPes,remPes!=null&&remPes<=0);
+  const w=vulnW(b),s=silence(b),pri=w*(.5+s)/Math.max(remPes??48,.5);
+  const why=[];if(remPes!=null)why.push(`pessimistic safe window ${Math.max(remPes,0).toFixed(1)} h (median ${Math.max(remMed??0,0).toFixed(1)} h)`);
+  why.push(`building time-constant ${bTau(b).toFixed(0)} h (${ARCH_LABEL[b.arch]})`);
+  if(b.res.some(r=>r.age>=75))why.push('resident aged 75+');if(b.res.some(r=>r.dev))why.push('powered medical device');
+  if(s>.6)why.push(`silence index ${s.toFixed(2)}: unlikely to call for help`);if(b.res.every(r=>r.alone))why.push('lives alone');
+  return{b,tier,thr,el,tempNow:tempAt(pess,el),remMed,remPes,w,s,pri,why,action:ACTION[tier]}}
+
+const hav=(a,b,c,d)=>{const R=Math.PI/180,dp=(c-a)*R,dl=(d-b)*R,x=Math.sin(dp/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin(dl/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const mkTeams=n=>Array.from({length:n},(_,k)=>({id:'T'+(k+1),lat:DEPOTS[k%3][0],lon:DEPOTS[k%3][1],speed:30}));
+function planDispatch(ass,teams,now,horizon=24){
+  const targets=new Map(ass.filter(a=>a.tier!=='STABLE').map(a=>[a.b.id,a])),st=teams.map(t=>({t,lat:t.lat,lon:t.lon,free:now,stops:[]})),end=now+horizon;
+  const dl=a=>now+Math.max(a.remPes??48,MIN_WINDOW);
+  const assign=(enforce)=>{while(targets.size){let best=null;
+    for(const s of st)for(const a of targets.values()){const th=hav(s.lat,s.lon,a.b.lat,a.b.lon)/s.t.speed,arr=s.free+th,d=dl(a);
+      if(arr>end||(enforce&&arr>d))continue;const sc=a.pri/(th+VISIT_H);if(!best||sc>best.sc)best={sc,s,a,arr,d}}
+    if(!best)return;best.s.stops.push({id:best.a.b.id,eta:best.arr,deadline:best.d,slack:best.d-best.arr,tier:best.a.tier,lat:best.a.b.lat,lon:best.a.b.lon});
+    best.s.lat=best.a.b.lat;best.s.lon=best.a.b.lon;best.s.free=best.arr+VISIT_H;targets.delete(best.a.b.id)}};
+  assign(true);const infeasible=[...targets.values()];assign(false);
+  const esc=infeasible.sort((x,y)=>y.pri-x.pri).map(a=>{const c=CENTERS.reduce((m,c)=>hav(a.b.lat,a.b.lon,c.lat,c.lon)<hav(a.b.lat,a.b.lon,m.lat,m.lon)?c:m);return{id:a.b.id,tier:a.tier,refuge:c.id,km:hav(a.b.lat,a.b.lon,c.lat,c.lon)}});
+  const visits={};st.forEach(s=>s.stops.forEach(x=>visits[x.id]=x.eta));
+  return{routes:st.filter(s=>s.stops.length).map(s=>({team:s.t,stops:s.stops})),esc,visits}}
+
+/* hidden-truth bookkeeping for the benchmark: crossing times under the TRUE heat-loss, which Hearthline never sees */
+for(const b of CITY){if(b.off==null||!b.res.length)continue;const T=simulate(b,b.truth,extraHeat(b),110-b.off),c=crossing(T,bThr(b)),c16=crossing(T,16);b.tc=c==null?null:c+b.off;b.tc16=c16==null?null:c16+b.off}
+function reactive(teams,end){const r=rngSeed(1),calls=[];
+  for(const b of CITY){if(b.off==null||!b.res.length)continue;const can=b.res.some(x=>x.comms);if(r()>(can?.85:.10))continue;if(b.tc16==null)continue;
+    const d=Math.exp(Math.log(2)+gauss(r)*.6)*(b.res.some(x=>x.age>=65)?1.5:1);if(b.tc16+d<=end)calls.push([b.tc16+d,b])}
+  calls.sort((a,b)=>a[0]-b[0]);const free=teams.map(t=>({lat:t.lat,lon:t.lon,t:0,sp:t.speed})),v={};
+  while(calls.length){let k=0;for(let i=1;i<free.length;i++)if(free[i].t<free[k].t)k=i;const f=free[k];if(f.t>end)break;
+    const[ct,b]=calls.shift(),arr=Math.max(f.t,ct)+hav(f.lat,f.lon,b.lat,b.lon)/f.sp;if(arr>end){f.t=end+1;continue}v[b.id]=arr;f.lat=b.lat;f.lon=b.lon;f.t=arr+VISIT_H}
+  return v}
+function evaluate(visits,end){let risk=0,reached=0,hiT=0,hiR=0,ex=0,hv=0;
+  for(const b of CITY){if(b.off==null||!b.res.length||b.tc==null||b.tc>end)continue;risk++;
+    const high=b.res.some(r=>r.age>=75||r.dev);if(high)hiT++;const v=visits[b.id];
+    if(v!==undefined&&v<=b.tc){reached++;if(high)hiR++}else{const e=(v!==undefined&&v<=end)?v:end,ph=Math.max(0,e-b.tc)*b.res.length;ex+=ph;if(high)hv+=ph}}
+  return{risk,reached,hiT,hiR,ex,hv}}
+function compare(ass,now,crews){const teams=mkTeams(crews),plan=planDispatch(ass,teams,now),end=now+24;
+  return{hl:evaluate(plan.visits,end),rx:evaluate(reactive(teams,end),end),plan}}
+
+/* ---------- App state and rendering ---------- */
+const $=id=>document.getElementById(id),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const S={hours:4,crews:10,tab:'map',sel:null,routes:true,ass:[],plan:null,view:{x:0,y:0,k:1},playing:null};
+const pseud=id=>{let h=2166136261;for(const ch of 'hl|'+id){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return'H-'+(h>>>0).toString(16).padStart(8,'0')};
+const fmtW=a=>a.remPes==null?'>72 h':a.remPes<=0?'now':a.remPes.toFixed(1)+' h';
+const tc=t=>css(TIER_VAR[t]);
+
+function recompute(){S.ass=CITY.map(b=>assess(b,S.hours)).filter(Boolean).sort((a,b)=>b.pri-a.pri);S.plan=planDispatch(S.ass,mkTeams(S.crews),S.hours);
+  if(S.sel&&!S.ass.find(a=>a.b.id===S.sel))S.sel=null;if(!S.sel){const f=S.ass.find(a=>a.tier!=='STABLE');S.sel=f?f.b.id:null}render()}
+function render(){renderSide();if(S.tab==='map'){drawMap();renderDetail()}else if(S.tab==='h2h')renderH2H();else renderComms()}
+
+function renderSide(){const c={};TIERS.forEach(t=>c[t]=0);S.ass.forEach(a=>c[a.tier]++);
+  $('tiers').innerHTML=TIERS.map(t=>`<div class="tier" style="--c:var(${TIER_VAR[t]})"><b>${c[t]}</b><span>${t.toLowerCase()}</span></div>`).join('');
+  $('list').innerHTML=S.ass.filter(a=>a.tier!=='STABLE').slice(0,40).map(a=>`<button class="row" type="button" data-id="${a.b.id}" aria-pressed="${a.b.id===S.sel}">
+    <span class="pill ${a.tier==='URGENT'?'light':''}" style="--c:var(${TIER_VAR[a.tier]})">${a.tier}</span><span class="t">${a.b.id} <span class="dim">· window ${fmtW(a)}</span></span>
+    <small>${a.why[Math.min(2,a.why.length-1)]}</small></button>`).join('')}
+
+/* map */
+const cv=$('cv'),ctx=cv.getContext('2d'),tip=$('tip');let bounds=null,pts=[];
+(function(){const la=CITY.map(b=>b.lat).concat(DEPOTS.map(d=>d[0]),CENTERS.map(c=>c.lat)),lo=CITY.map(b=>b.lon).concat(DEPOTS.map(d=>d[1]),CENTERS.map(c=>c.lon));
+  bounds={la0:Math.min(...la),la1:Math.max(...la),lo0:Math.min(...lo),lo1:Math.max(...lo)}})();
+function proj(lat,lon){const W=cv.clientWidth,H=cv.clientHeight,m=34,b=bounds,cx=Math.cos((b.la0+b.la1)/2*Math.PI/180),dx=(b.lo1-b.lo0)*cx,dy=b.la1-b.la0,sc=Math.min((W-2*m)/dx,(H-2*m)/dy)*S.view.k;
+  return[W/2+(lon-(b.lo0+b.lo1)/2)*cx*sc+S.view.x,H/2-(lat-(b.la0+b.la1)/2)*sc+S.view.y]}
+function sizeCanvas(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);ctx.setTransform(d,0,0,d,0,0)}
+function drawMap(){if(!cv.clientWidth)return;sizeCanvas();const W=cv.clientWidth,H=cv.clientHeight;ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle=css('--grid');ctx.lineWidth=1;for(let x=0;x<W;x+=70){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=70){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  if(S.routes&&S.plan){ctx.strokeStyle=css('--route');ctx.globalAlpha=.4;ctx.lineWidth=1.2;
+    for(const r of S.plan.routes){const on=r.stops.filter(s=>s.slack>=0).slice(0,10);if(!on.length)continue;ctx.beginPath();let[x,y]=proj(r.team.lat,r.team.lon);ctx.moveTo(x,y);
+      on.forEach(s=>{[x,y]=proj(s.lat,s.lon);ctx.lineTo(x,y)});ctx.stroke()}ctx.globalAlpha=1}
+  pts=[];const order=['STABLE','WATCH','URGENT','CRITICAL','BREACHED'];
+  [...S.ass].sort((a,b)=>order.indexOf(a.tier)-order.indexOf(b.tier)).forEach(a=>{const[x,y]=proj(a.b.lat,a.b.lon),col=tc(a.tier),r=a.tier==='STABLE'?2.5:3.5+Math.min(a.pri,5)*.9;
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.globalAlpha=a.tier==='STABLE'?.5:.85;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+    if(a.b.id===S.sel){ctx.lineWidth=2.5;ctx.strokeStyle=css('--ink');ctx.beginPath();ctx.arc(x,y,r+4,0,7);ctx.stroke()}pts.push({x,y,a})});
+  ctx.fillStyle=css('--ink');for(const d of DEPOTS){const[x,y]=proj(d[0],d[1]);ctx.beginPath();ctx.moveTo(x,y-6);ctx.lineTo(x+6,y+5);ctx.lineTo(x-6,y+5);ctx.closePath();ctx.fill()}
+  for(const c of CENTERS){const[x,y]=proj(c.lat,c.lon);ctx.fillStyle=css('--safe');ctx.fillRect(x-6,y-6,12,12)}}
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  if(e.buttons){S.view.x+=e.movementX;S.view.y+=e.movementY;drawMap();return}
+  const h=pts.filter(p=>Math.hypot(p.x-mx,p.y-my)<9).sort((a,b)=>b.a.pri-a.a.pri)[0];
+  if(h){tip.style.display='block';tip.style.left=Math.min(mx+12,r.width-260)+'px';tip.style.top=Math.min(my+12,r.height-70)+'px';tip.innerHTML=`<b>${h.a.b.id}</b> · ${h.a.tier}<br>window ${fmtW(h.a)} · silence ${h.a.s.toFixed(2)}`}else tip.style.display='none'});
+cv.addEventListener('pointerleave',()=>tip.style.display='none');
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const h=pts.filter(p=>Math.hypot(p.x-mx,p.y-my)<10).sort((a,b)=>b.a.pri-a.a.pri)[0];if(h){S.sel=h.a.b.id;render()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();S.view.k=Math.min(10,Math.max(.6,S.view.k*(e.deltaY<0?1.15:.87)));drawMap()},{passive:false});
+
+/* building detail + calibration loop */
+function renderDetail(){const a=S.ass.find(x=>x.b.id===S.sel),el=$('detail');
+  if(!a){el.innerHTML='<p class="dim">No building at risk at this hour. Move the time slider forward.</p>';return}
+  const b=a.b,col=`var(${TIER_VAR[a.tier]})`,cal=calib[b.id];
+  el.innerHTML=`<div><h2>Building ${b.id} <span class="dim" style="text-transform:none;letter-spacing:0">(${pseud(b.id)} in Slack and GitHub)</span></h2>
+    <span class="pill ${a.tier==='URGENT'?'light':''}" style="--c:${col}">${a.tier}</span>
+    <dl class="kv"><dt>Indoor now (pessimistic)</dt><dd>${a.tempNow.toFixed(1)} °C</dd><dt>Safe threshold</dt><dd>${a.thr} °C</dd>
+      <dt>Safe window</dt><dd>${fmtW(a)} pessimistic · ${a.remMed==null?'>72 h':Math.max(a.remMed,0).toFixed(1)+' h'} median</dd>
+      <dt>Silence index</dt><dd>${a.s.toFixed(2)}</dd><dt>Residents</dt><dd>${b.res.length} · ${b.res.map(r=>r.age).join(', ')} yrs</dd>
+      <dt>Model</dt><dd>${cal==null?'archetype prior, pessimism ×1.25':`calibrated scale ${cal.toFixed(2)}, pessimism ×1.08`}</dd></dl>
+    <ul class="why">${a.why.map(w=>`<li>${w}</li>`).join('')}</ul><div class="action" style="--c:${col}">${a.action}</div>
+    <div class="loop"><b>Close the loop.</b> <span class="dim">A responder reads the thermometer on site. The model refits this building.</span>
+      <div class="r"><input id="rd" type="number" step="0.1" value="${a.tempNow.toFixed(1)}" aria-label="Indoor reading in degrees Celsius"><span class="dim">°C</span>
+      <button id="logRd" type="button">Log reading</button><button id="simRd" type="button">Simulate a responder visit</button></div><div class="msg" id="loopMsg" role="status"></div></div></div>
+    <div><h2>Projected indoor temperature</h2><canvas id="chart"></canvas>
+      <p class="note">Solid: median. Dashed: pessimistic, which dispatch plans against. The shaded band is the safe window that is left.</p></div>`;
+  drawChart(a);
+  const apply=(reading,note)=>{const before=a.remPes,prior=calib[b.id]??1,ex=extraHeat(b),el2=a.el;let bs=1,be=1e9;for(let s=.4;s<=2.5001;s+=.05){const T=simulate(b,s,ex,el2+1),e=(tempAt(T,el2)-reading)**2;if(e<be){be=e;bs=s}}
+    calib[b.id]=+bs.toFixed(2);const nb=assess(b,S.hours);S.ass=CITY.map(x=>assess(x,S.hours)).filter(Boolean).sort((p,q)=>q.pri-p.pri);S.plan=planDispatch(S.ass,mkTeams(S.crews),S.hours);render();
+    $('loopMsg').textContent=`${note}Reading ${reading.toFixed(1)} °C → heat-loss scale ${prior.toFixed(2)} → ${bs.toFixed(2)}. Pessimistic window ${before==null?'>72 h':Math.max(before,0).toFixed(1)+' h'} → ${nb.remPes==null?'>72 h':Math.max(nb.remPes,0).toFixed(1)+' h'}. Tier ${a.tier} → ${nb.tier}.`};
+  $('logRd').onclick=()=>apply(parseFloat($('rd').value)||a.tempNow,'');
+  $('simRd').onclick=()=>{const T=simulate(b,b.truth,extraHeat(b),a.el+1),r=rngSeed(a.el*100+b.area|0),v=tempAt(T,a.el)+gauss(r)*.3;apply(v,`Responder measured on site (simulated from hidden truth, true scale ${b.truth.toFixed(2)}). `)}}
+function drawChart(a){const c=$('chart');if(!c)return;const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  const W=r.width,H=r.height,L=38,R=10,Tp=10,B=26,b=a.b,ex=extraHeat(b),cs=calib[b.id]??1,pes=calib[b.id]!=null?1.08:1.25,end=a.el+24;
+  const med=simulate(b,cs,ex,end),pp=simulate(b,cs*pes,ex,end);let lo=Math.min(a.thr-3,...pp),hi=21;lo=Math.floor(lo);
+  const X=h=>L+(h/end)*(W-L-R),Y=t=>Tp+(hi-t)/(hi-lo)*(H-Tp-B),mute=css('--mute'),line=css('--line');
+  g.font='11px '+css('--f-mono');g.textBaseline='middle';g.lineWidth=1;
+  for(let t=Math.ceil(lo/5)*5;t<=hi;t+=5){g.strokeStyle=line;g.beginPath();g.moveTo(L,Y(t));g.lineTo(W-R,Y(t));g.stroke();g.fillStyle=mute;g.textAlign='right';g.fillText(t+'°',L-6,Y(t))}
+  g.textAlign='center';for(let h=0;h<=end;h+=Math.max(6,Math.round(end/6/6)*6)){g.fillStyle=mute;g.fillText(h+'h',X(h),H-10)}
+  const tp=crossing(pp,a.thr);if(tp!=null&&tp>a.el){g.fillStyle=css(TIER_VAR[a.tier]);g.globalAlpha=.14;g.fillRect(X(a.el),Tp,X(tp)-X(a.el),H-Tp-B);g.globalAlpha=1}
+  const path=(T,col,dash,w)=>{g.beginPath();T.forEach((v,i)=>{const x=X(i*DT),y=Y(v);i?g.lineTo(x,y):g.moveTo(x,y)});g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=w;g.stroke();g.setLineDash([])};
+  path(med,css('--accent'),[],2);path(pp,css('--critical'),[5,4],2);
+  g.setLineDash([2,3]);g.strokeStyle=css(TIER_VAR[a.tier]);g.lineWidth=1.5;g.beginPath();g.moveTo(L,Y(a.thr));g.lineTo(W-R,Y(a.thr));g.stroke();g.setLineDash([]);
+  g.fillStyle=css(TIER_VAR[a.tier]);g.textAlign='left';g.fillText('safe '+a.thr+'°',L+4,Y(a.thr)-8);
+  g.strokeStyle=css('--ink');g.lineWidth=1.2;g.beginPath();g.moveTo(X(a.el),Tp);g.lineTo(X(a.el),H-B);g.stroke();g.fillStyle=css('--ink');g.textAlign='left';g.fillText('now',X(a.el)+4,Tp+8)}
+
+/* head-to-head */
+function renderH2H(){const now=S.hours,res=compare(S.ass,now,S.crews),a=res.hl,r=res.rx,mx=(x,y)=>Math.max(x,y,1);
+  const bar=(lab,sub,x,y,fmt=v=>Math.round(v).toLocaleString())=>`<div class="bar"><div class="lab">${lab}<small>${sub}</small></div><div class="track">
+    <div class="hl"><span class="b" style="width:${x/mx(x,y)*100}%"></span>${fmt(x)} Hearthline</div><div class="rx"><span class="b" style="width:${y/mx(x,y)*100}%"></span>${fmt(y)} reactive</div></div></div>`;
+  const sweep=[5,10,20].map(c=>{const q=compare(S.ass,now,c);return`<tr><td>${c} crews</td><td>${q.hl.reached} / ${q.rx.reached}</td><td ${q.hl.hv<q.rx.hv?'class="win"':''}>${Math.round(q.hl.hv).toLocaleString()} / ${Math.round(q.rx.hv).toLocaleString()}</td><td ${q.hl.ex<q.rx.ex?'class="win"':''}>${Math.round(q.hl.ex).toLocaleString()} / ${Math.round(q.rx.ex).toLocaleString()}</td></tr>`}).join('');
+  $('p-h2h').innerHTML=`<h2>Hearthline versus waiting for calls · ${S.crews} crews · next 24 h from hour ${now}</h2>
+    <p class="note">Same crews, speeds and visit times. The simulator holds each building's true heat loss in secret (about 20% spread), so Hearthline predicts with imperfect information. Reactive crews start at hour 0. Hearthline crews start now, at hour ${now}. Only buildings that truly cross their safe threshold are counted: ${a.risk}.</p>
+    <div class="bars">${bar('Reached before breach','households a crew got to in time',a.reached,r.reached)}
+      ${bar('High-risk reached in time',`of ${a.hiT} aged 75+ or on powered devices`,a.hiR,r.hiR)}
+      ${bar('High-risk person-hours too cold','lower is better',a.hv,r.hv)}${bar('All person-hours too cold','lower is better',a.ex,r.ex)}</div>
+    <h2>Does it hold as crew capacity changes? (Hearthline / reactive, this hour)</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>Reached before breach</th><th>High-risk person-hours</th><th>All person-hours</th></tr></thead><tbody>${sweep}</tbody></table></div>
+    <p class="note">Green marks the lower exposure. With scarce crews, Hearthline protects the people least able to call but can leave more total person-hours below threshold, because it spends crew time on silent, vulnerable households and not on the many who phone. That is a triage choice, not a free win. All data here is synthetic.</p>`}
+
+/* comms previews */
+function renderComms(){const top=S.ass.filter(a=>a.tier!=='STABLE').slice(0,3),c={};TIERS.forEach(t=>c[t]=0);S.ass.forEach(a=>c[a.tier]++);const first=S.ass.find(a=>a.tier==='CRITICAL'||a.tier==='BREACHED');
+  const slack=top.map(a=>`<div class="slackbit" style="--c:var(${TIER_VAR[a.tier]})"><b>${pseud(a.b.id)}</b> (${a.tier}), safe window <b>${fmtW(a)}</b>, silence ${a.s.toFixed(2)}<small>${a.why.slice(0,3).join('; ')}</small><small>${a.action}</small>
+    <button type="button" disabled style="margin-top:6px">Log temp</button></div>`).join('');
+  const mcp=JSON.stringify(top.map(a=>({building_id:a.b.id,tier:a.tier,remaining_pessimistic_h:a.remPes==null?null:+a.remPes.toFixed(2),silence:+a.s.toFixed(2)})),null,1);
+  $('p-comms').innerHTML=`<p class="note" style="margin-top:0">These are previews of what the real integrations send, built from the live scenario above. Nothing is posted from this page. The full code package runs the actual Slack, GitHub and MCP endpoints.</p>
+  <div class="comms"><div class="mock"><h3>Slack · /hearthline top 3</h3><b>Hearthline: hour ${S.hours} of outage</b><div class="dim">${c.BREACHED} breached · ${c.CRITICAL} critical · ${c.URGENT} urgent · ${c.WATCH} watch</div>${slack}
+      <small class="dim">Pseudonyms only. Exact addresses stay in the responder console. Requests are verified with Slack's signing secret.</small></div>
+    <div class="mock"><h3>GitHub · welfare-check issue</h3>${first?`<b>[${first.tier}] Welfare check ${pseud(first.b.id)}</b><div style="margin:6px 0"><span class="lbl">hearthline</span><span class="lbl">${first.tier.toLowerCase()}</span><span class="lbl">welfare-check</span></div>
+      <pre>Predicted safe window (pessimistic): ${fmtW(first)}
+Residents: ${first.b.res.length}   Silence index: ${first.s.toFixed(2)}
+
+Why
+${first.why.map(w=>'- '+w).join('\n')}
+
+Action
+${first.action}
+
+Close the loop: comment /temp &lt;indoor °C&gt;</pre>
+      <div class="slackbit" style="--c:var(--accent);margin-top:12px"><b>responder</b><small>On site, thermometer reads 9.5. <code>/temp 9.5</code></small><small>The webhook recalibrates this building's model.</small></div>`:'<p class="dim">No critical building at this hour.</p>'}</div>
+    <div class="mock"><h3>MCP · "Who needs help next?"</h3><pre class="dim">tool call: priority_list(limit=3)</pre><pre>${mcp}</pre><pre class="dim" style="margin-top:8px">Tools: situation_summary, priority_list, explain_building, dispatch_plan, what_if_power_restored, record_indoor_reading, alert_slack, open_github_incidents</pre></div></div>`}
+
+/* wiring */
+function setTab(t){S.tab=t;for(const k of['map','h2h','comms']){$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',k===t)}render()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$('hours').oninput=e=>{S.hours=+e.target.value;$('hoursOut').textContent=S.hours+' h';recompute()};
+$('crews').oninput=e=>{S.crews=+e.target.value;$('crewsOut').textContent=S.crews;recompute()};
+$('routes').onchange=e=>{S.routes=e.target.checked;drawMap()};
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b){S.sel=b.dataset.id;if(S.tab!=='map')setTab('map');else render()}};
+$('play').onclick=()=>{if(S.playing){clearInterval(S.playing);S.playing=null;$('play').textContent='Play the storm';return}
+  $('play').textContent='Pause';if(S.hours>=30){S.hours=1}S.playing=setInterval(()=>{if(S.hours>=30){$('play').click();return}S.hours++;$('hours').value=S.hours;$('hoursOut').textContent=S.hours+' h';recompute()},700)};
+addEventListener('resize',()=>{if(S.tab==='map'){drawMap();renderDetail()}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
+recompute();
+</script>

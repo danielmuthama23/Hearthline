@@ -1,0 +1,43 @@
+{"scenes":[
+ {"id":"s1","name":"The call that never comes","lead":1.0,"tail":2.2,"sent":[
+  "A winter storm takes out the power.",
+  "Some homes hold their heat for a day.",
+  "Others fall below a safe temperature in three hours.",
+  "And the people most at risk, alone, elderly, or on medical equipment, are often the ones who cannot call for help."]},
+ {"id":"s2","name":"The problem and the idea","lead":0.6,"tail":1.2,"sent":[
+  "Emergency response today starts with the call.",
+  "Hearthline asks a different question: where is someone likely to need help next?",
+  "It turns response from incident-based to predicted vulnerability, so crews reach people before the emergency is reported."]},
+ {"id":"s3","name":"How it works","lead":0.6,"tail":1.2,"sent":[
+  "Hearthline builds a physics model of each building, and predicts how fast its indoor temperature falls.",
+  "It plans against a pessimistic estimate, so uncertainty never hides a danger.",
+  "Then it adds the silence index: the chance a household cannot ask for help.",
+  "A vulnerable person who cannot call ranks above one who can.",
+  "Crews are routed against each building's deadline."]},
+ {"id":"s4","name":"Live demo: heat-risk map","lead":0.8,"tail":0.6,"sent":[
+  "This is the live demo, running on four hundred synthetic buildings.",
+  "Four hours into the outage, eighty-five have already crossed their safe line, and a hundred and eighteen more are critical.",
+  "On the map, colour shows risk and size shows priority.",
+  "Crew routes show only visits that arrive on time.",
+  "Now I scrub the storm forward, and the risk spreads."]},
+ {"id":"s5","name":"Live demo: building detail","lead":1.6,"tail":1.0,"sent":[
+  "Every ranking is explainable.",
+  "The top building has already crossed its safe line. It leaks heat fast, the resident is over seventy-five and lives alone, and is very unlikely to call.",
+  "Then a responder takes a reading on site.",
+  "The model refits that building, and the next prediction is tighter."]},
+ {"id":"s6","name":"Live demo: versus reactive dispatch","lead":0.8,"tail":1.0,"sent":[
+  "Does it beat waiting for calls?",
+  "Same crews, same speeds, and the simulator hides each building's true heat loss from Hearthline.",
+  "It reaches a hundred and sixty-three households before they cross the line, against ninety-nine, and cuts exposure for the highest-risk residents by almost half.",
+  "With few crews it can leave more total hours cold, because it protects silent, vulnerable people first.",
+  "We show that trade-off openly."]},
+ {"id":"s7","name":"Live demo: Slack, GitHub, MCP","lead":0.8,"tail":1.0,"sent":[
+  "Responders don't need a new tool.",
+  "Hearthline posts the priority list to Slack.",
+  "It opens one GitHub issue per welfare check, where a responder's temperature reading retrains the model.",
+  "And its MCP server lets any AI assistant ask who is next, and which crew should go."]},
+ {"id":"s8","name":"Privacy and close","lead":0.8,"tail":3.4,"sent":[
+  "A map of vulnerable people is itself sensitive, so access is tiered, and Slack and GitHub only ever see pseudonyms.",
+  "Hearthline doesn't wait for the call.",
+  "It finds who will need help next, and gets there first."]}
+]}

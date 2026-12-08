@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>c8</title>
+<style>html,body{margin:0;height:100%;background:#0b1017;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas><script src="common.js"></script>
+<script>
+const TL=window.TL.s8,D=window.DATA,tm=TL.times,tEnd=tm[1][0]-.2;
+function lock(x,y,s,col){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=3*s;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x+14*s,y+10*s,9*s,Math.PI,0);ctx.stroke();ctx.beginPath();ctx.roundRect(x,y+10*s,28*s,22*s,4*s);ctx.fill();ctx.restore()}
+function draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+ const a1=eo(seg(t,.3,.9))*(1-eo(seg(t,tEnd,tEnd+.5)));
+ if(a1>0){ctx.save();ctx.globalAlpha=a1;T('Access is tiered',W/2,100,{s:36,w:700,al:'center'});T('A map of vulnerable people is itself sensitive',W/2,134,{s:19,c:C.mute,al:'center'});
+  const rows=[['Responder','exact location, to knock on the door',C.BREACHED,'●'],['Planner','one-kilometre cells, counts only',C.URGENT,'◐'],['Public','tier totals only',C.WATCH,'○']];
+  rows.forEach(([n,d,col,g],i)=>{const ta=1.0+i*.7,q=eo(seg(t,ta,ta+.5));ctx.save();ctx.globalAlpha*=q;const y=180+i*92+(1-q)*16;RR(220,y,760,76,14,'#10171f',C.line);
+   ctx.fillStyle=col;ctx.beginPath();ctx.arc(262,y+38,13,0,7);ctx.fill();if(i>0){ctx.fillStyle='#10171f';ctx.beginPath();ctx.arc(262,y+38,i===1?7:9,0,7);ctx.fill()}
+   T(n,296,y+34,{s:23,w:700});T(d,296,y+58,{s:16,c:C.mute});ctx.restore()});
+  const q=eo(seg(t,3.6,4.3));ctx.save();ctx.globalAlpha*=q;RR(220,470,760,86,14,'#10171f',C.line);lock(250,490,1.3,C.safe);T('Slack and GitHub only ever carry pseudonyms',304,508,{s:21,w:700});
+  T('building B-0231  →  '+D.pseud,304,536,{s:18,c:C.acc,w:600});ctx.restore();ctx.restore()}
+ const a2=eo(seg(t,tEnd+.6,tEnd+1.5));
+ if(a2>0){ctx.save();ctx.globalAlpha=a2;const g=ctx.createRadialGradient(W/2,H/2-40,10,W/2,H/2-40,420);g.addColorStop(0,'#13243a');g.addColorStop(1,C.bg);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();
+  T('Hearthline',W/2,H/2-20,{s:88,w:700,al:'center',a:a2});T('Find the cold before the call.',W/2,H/2+40,{s:34,w:500,c:C.acc,al:'center',a:eo(seg(t,tEnd+1.1,tEnd+2))});
+  T('Simulation on synthetic data  ·  planning aid, not medical advice',W/2,H-160,{s:16,c:C.mute,al:'center',a:eo(seg(t,tEnd+1.8,tEnd+2.6))});
+  T('Real use needs building data, a pilot and local validation.',W/2,H-132,{s:16,c:C.mute,al:'center',a:eo(seg(t,tEnd+2.1,tEnd+2.9))})}
+ const fo=seg(t,TL.dur-.6,TL.dur),fi=1-seg(t,0,.3);ctx.globalAlpha=Math.max(fo,fi);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)}
+loop(draw);
+</script>
