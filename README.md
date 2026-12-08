@@ -5,7 +5,28 @@ days), and the people most at risk are often the ones who cannot call. Hearthlin
 unsafe next**, ranks them by vulnerability and by how unlikely they are to ask for help, and routes welfare checks and
 warming-centre help against each building's deadline.
 
-![Hearthline operations map showing household risk tiers and welfare-check priorities](Map.png)
+## From a cold-weather outage to a welfare check
+
+During a winter outage, buildings cool at different rates. Hearthline estimates each building's safe window, accounts
+for residents who may be less likely to call, and helps responders route checks before that window closes.
+
+![Residential street during a snowstorm, illustrating the conditions that make a heating outage dangerous](assets/winter-storm-residential-street.jpeg)
+
+### Why building-specific heat loss matters
+
+Thermal images make differences in heat loss across buildings and facades visible. They illustrate the problem Hearthline
+models; **the current system does not analyze images**. Its demo uses synthetic building characteristics and temperatures.
+
+| Aerial thermal view | Building facade thermal view |
+|---|---|
+| ![Aerial thermal image showing variation in surface temperatures across neighboring buildings](assets/thermal-aerial-building-heat-loss.jpeg) | ![Thermal image of a building facade showing heat loss around windows](assets/thermal-building-facade-heat-loss.jpeg) |
+
+### Turning risk estimates into action
+
+The operations map shows the resulting priorities: buildings approaching or past their safe window are ranked for welfare
+checks, with risk tiers and resident vulnerability visible to responders.
+
+![Hearthline operations map showing household risk tiers and welfare-check priorities](assets/hearthline-operations-map.png)
 
 ## Layout
 
@@ -28,6 +49,7 @@ frontend/
   simulator/          self-contained interactive demo (JS port of the engine)
   dashboard/          offline-first operations map served by the backend
 tools/demo-video/     optional: scripts that produced the demo video
+assets/               thermal reference images and Hearthline operations map screenshot
 ```
 
 ## Technologies and where they matter
